@@ -26,9 +26,9 @@ scripts/fetch_usdz.sh    загрузка USDZ
 ```
 
 ## Как получить .ipa
-1. GitHub → вкладка **Actions** → **Build iOS (unsigned IPA)**. Workflow запускается сам при изменениях в `ios/`, либо вручную кнопкой **Run workflow**.
-2. Когда сборка позеленеет (около 5–10 минут), откройте запуск → **Artifacts** → `ar-room-ios-ipa`.
-3. Скачается zip, внутри `ARRoom.ipa`. Распакуйте.
+Сборка **Build iOS (unsigned IPA)** во вкладке **Actions** запускается сама при изменениях в `ios/` или вручную кнопкой **Run workflow**. Готовый файл появляется в двух местах:
+- **Releases → «iOS: последняя сборка» → `ARRoom.ipa`**: быстрая загрузка, сам .ipa без архива;
+- в запуске сборки → **Artifacts** → `ar-room-ios-ipa`: zip с тем же файлом, иногда скачивается медленно.
 
 ## Установка на iPhone через Sideloadly (Windows, бесплатный Apple ID)
 

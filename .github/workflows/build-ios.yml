@@ -9,6 +9,9 @@ on:
       - ".github/workflows/build-ios.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write   # чтобы выложить .ipa в Releases
+
 jobs:
   build:
     runs-on: macos-15
@@ -62,3 +65,15 @@ jobs:
           name: ar-room-ios-ipa
           path: ios/build/ARRoom.ipa
           if-no-files-found: error
+
+      # Та же сборка в Releases: оттуда файл скачивается быстрее, чем из Artifacts
+      - name: Publish to Releases (ios-latest)
+        working-directory: ios
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ios-latest -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create ios-latest build/ARRoom.ipa -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "iOS: последняя сборка" \
+            --notes "Неподписанный ARRoom.ipa для установки через Sideloadly. Сборка из коммита $GITHUB_SHA."
