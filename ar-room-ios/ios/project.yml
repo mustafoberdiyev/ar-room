@@ -1,0 +1,42 @@
+name: ARRoom
+options:
+  bundleIdPrefix: com.mustafoberdiyev
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  ARRoom:
+    type: application
+    platform: iOS
+    sources:
+      - path: ARRoom
+      # Папка с .usdz кладётся в бандл целиком (folder reference) -> ARRoom.app/Models/*.usdz
+      - path: Models
+        type: folder
+        buildPhase: resources
+    info:
+      path: ARRoom/Info.plist
+      properties:
+        CFBundleDisplayName: AR Room
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIRequiredDeviceCapabilities:
+          - arkit
+        NSCameraUsageDescription: Камера нужна, чтобы показывать мебель в вашей комнате.
+        NSPhotoLibraryAddUsageDescription: Чтобы сохранять снимки экрана в «Фото».
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mustafoberdiyev.arroom
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_BITCODE: NO
+    scheme: {}
