@@ -6,6 +6,7 @@ on:
     paths:
       - "ios/**"
       - "scripts/fetch_usdz.sh"
+      - "scripts/fetch_furniture.py"
       - ".github/workflows/build-ios.yml"
   workflow_dispatch:
 
@@ -25,8 +26,17 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Download USDZ models
+      - name: Download USDZ models (Apple)
         run: bash scripts/fetch_usdz.sh
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download furniture (Poly Haven, CC0) and pack to USDZ
+        run: |
+          pip install --quiet usd-core
+          python scripts/fetch_furniture.py
 
       - name: Generate Xcode project
         working-directory: ios
