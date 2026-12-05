@@ -1,0 +1,4 @@
+*.xcodeproj/
+build/
+Models/*.usdz
+ARRoom/Info.plist

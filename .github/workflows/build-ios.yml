@@ -1,0 +1,64 @@
+name: Build iOS (unsigned IPA)
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "ios/**"
+      - "scripts/fetch_usdz.sh"
+      - ".github/workflows/build-ios.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Download USDZ models
+        run: bash scripts/fetch_usdz.sh
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build (no code signing)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild \
+            -project ARRoom.xcodeproj \
+            -scheme ARRoom \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build | tee build/xcodebuild.log || { tail -n 80 build/xcodebuild.log; exit 1; }
+
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          APP=build/Build/Products/Release-iphoneos/ARRoom.app
+          ls "$APP" "$APP/Models" || true
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry build/ARRoom.ipa Payload
+          ls -lh build/ARRoom.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ar-room-ios-ipa
+          path: ios/build/ARRoom.ipa
+          if-no-files-found: error

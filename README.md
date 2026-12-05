@@ -1,6 +1,8 @@
 # AR Room — размещение 3D-объектов в реальном помещении (аналог IKEA Place)
 
-Нативное Android-приложение: Kotlin, Jetpack Compose, Google ARCore, SceneView (Filament).
+Две нативные версии:
+- **Android**: Kotlin, Jetpack Compose, Google ARCore, SceneView (Filament). Описание ниже.
+- **iOS**: Swift, SwiftUI, ARKit, RealityKit, модели USDZ. Папка [`ios/`](ios/), сборка и установка через Sideloadly описаны в [ios/README.md](ios/README.md).
 
 ## Возможности
 - камера и обнаружение горизонтальных поверхностей (пол, стол);
