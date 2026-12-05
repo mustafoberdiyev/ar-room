@@ -35,9 +35,13 @@ final class ARController: NSObject, ObservableObject, ARSessionDelegate {
         if ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth) {
             config.frameSemantics.insert(.personSegmentationWithDepth)   // люди перекрывают мебель
         }
+        // LiDAR (iPhone Pro): сетка комнаты — реальные предметы перекрывают виртуальные
+        if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
+            config.sceneReconstruction = .mesh
+            arView.environment.sceneUnderstanding.options.insert(.occlusion)
+        }
         arView.session.delegate = self
         arView.session.run(config)
-        arView.renderOptions.insert(.disableMotionBlur)
 
         let coaching = ARCoachingOverlayView()
         coaching.session = arView.session
@@ -148,23 +152,26 @@ final class ARController: NSObject, ObservableObject, ARSessionDelegate {
 
             self.arView.installGestures([.translation, .rotation, .scale], for: container)
             for anim in model.availableAnimations { model.playAnimation(anim.repeat()) }
+            Self.enableGroundingShadows(model)
 
             self.placedAnchors.append(anchor)
             self.placedCount = self.placedAnchors.count
+            // после первой расстановки прячем подсветку пола — сцена выглядит естественнее
+            if self.placedCount == 1 && self.showPlanes { self.showPlanes = false }
             self.select(container)
         }
     }
 
     private func makeModel(for item: CatalogItem, completion: @escaping (Entity?) -> Void) {
-        switch item.source {
-        case .procedural(let build):
-            completion(build())
-        case .usdz:
-            if let proto = prototypes[item.id] {
-                completion(proto.clone(recursive: true))
-                return
-            }
-            guard let url = item.usdzURL else { completion(nil); return }
+        if let proto = prototypes[item.id] {
+            completion(proto.clone(recursive: true))
+            return
+        }
+        guard let url = item.usdzURL else {
+            completion(item.fallback?())
+            return
+        }
+        do {
             isLoading = true
             Entity.loadAsync(contentsOf: url)
                 .receive(on: DispatchQueue.main)
@@ -179,6 +186,16 @@ final class ARController: NSObject, ObservableObject, ARSessionDelegate {
                     completion(entity.clone(recursive: true))
                 })
                 .store(in: &cancellables)
+        }
+    }
+
+    /// Мягкая тень под объектом на реальном полу (iOS 18+).
+    private static func enableGroundingShadows(_ entity: Entity) {
+        if #available(iOS 18.0, *) {
+            if entity.components.has(ModelComponent.self) {
+                entity.components.set(GroundingShadowComponent(castsShadow: true))
+            }
+            for child in entity.children { enableGroundingShadows(child) }
         }
     }
 

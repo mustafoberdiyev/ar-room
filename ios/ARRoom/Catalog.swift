@@ -3,56 +3,65 @@ import UIKit
 
 /// Откуда берётся 3D-модель.
 enum ModelSource {
-    /// Файл Models/<name>.usdz в бандле (скачивается scripts/fetch_usdz.sh при сборке).
-    case usdz(String)
-    /// Модель, построенная в коде из примитивов RealityKit (всегда доступна).
-    case procedural(() -> Entity)
+    /// Файл Models/<name>.usdz в бандле (скачивается при сборке).
+    /// fallback — упрощённая модель из кода, если файл не скачался.
+    case usdz(String, fallback: (() -> Entity)? = nil)
 }
 
 struct CatalogItem: Identifiable {
     let id: String
     let title: String
     let symbol: String          // SF Symbol для карточки каталога
-    let targetSize: Float?      // наибольший габарит в метрах (для USDZ); nil = как есть
+    let targetSize: Float?      // наибольший габарит в метрах; nil = реальный размер модели
     let source: ModelSource
 
     var usdzURL: URL? {
-        guard case .usdz(let name) = source else { return nil }
+        guard case .usdz(let name, _) = source else { return nil }
         return Bundle.main.url(forResource: name, withExtension: "usdz", subdirectory: "Models")
             ?? Bundle.main.url(forResource: name, withExtension: "usdz")
     }
 
-    /// Модель есть в сборке (у USDZ — если файл скачался).
-    var isAvailable: Bool {
-        if case .usdz = source { return usdzURL != nil }
-        return true
+    var fallback: (() -> Entity)? {
+        if case .usdz(_, let f) = source { return f }
+        return nil
     }
+
+    /// Модель есть в сборке: файл скачался или есть запасная модель из кода.
+    var isAvailable: Bool { usdzURL != nil || fallback != nil }
 }
 
 enum Catalog {
     static let all: [CatalogItem] = [
-        // Мебель, построенная в коде (реальные размеры в метрах)
-        CatalogItem(id: "table", title: "Стол", symbol: "table.furniture", targetSize: nil, source: .procedural(Furniture.table)),
-        CatalogItem(id: "chair", title: "Стул", symbol: "chair", targetSize: nil, source: .procedural(Furniture.chair)),
-        CatalogItem(id: "sofa", title: "Диван", symbol: "sofa", targetSize: nil, source: .procedural(Furniture.sofa)),
-        CatalogItem(id: "shelf", title: "Стеллаж", symbol: "books.vertical", targetSize: nil, source: .procedural(Furniture.shelf)),
-        CatalogItem(id: "lamp", title: "Торшер", symbol: "lamp.floor", targetSize: nil, source: .procedural(Furniture.floorLamp)),
-        CatalogItem(id: "nightstand", title: "Тумба", symbol: "cabinet", targetSize: nil, source: .procedural(Furniture.nightstand)),
-        // USDZ-модели из Apple AR Quick Look Gallery
+        // Фотореалистичная мебель Poly Haven (CC0), реальные размеры
+        CatalogItem(id: "sofa", title: "Диван", symbol: "sofa", targetSize: nil,
+                    source: .usdz("ph_sofa", fallback: Furniture.sofa)),
+        CatalogItem(id: "armchair", title: "Кресло", symbol: "chair.lounge", targetSize: nil,
+                    source: .usdz("ph_armchair", fallback: Furniture.chair)),
+        CatalogItem(id: "lounge", title: "Лаунж-кресло", symbol: "chair.lounge.fill", targetSize: nil,
+                    source: .usdz("ph_lounge_chair")),
+        CatalogItem(id: "coffee", title: "Журн. столик", symbol: "table.furniture", targetSize: nil,
+                    source: .usdz("ph_coffee_table", fallback: Furniture.table)),
+        CatalogItem(id: "dining", title: "Обеденный стол", symbol: "table.furniture.fill", targetSize: nil,
+                    source: .usdz("ph_dining_table", fallback: Furniture.table)),
+        CatalogItem(id: "chair", title: "Стул", symbol: "chair", targetSize: nil,
+                    source: .usdz("ph_dining_chair", fallback: Furniture.chair)),
+        CatalogItem(id: "nightstand", title: "Тумба", symbol: "cabinet", targetSize: nil,
+                    source: .usdz("ph_nightstand", fallback: Furniture.nightstand)),
+        CatalogItem(id: "bookshelf", title: "Стеллаж", symbol: "books.vertical", targetSize: nil,
+                    source: .usdz("ph_bookshelf", fallback: Furniture.shelf)),
+        CatalogItem(id: "ottoman", title: "Пуф", symbol: "square.fill", targetSize: nil,
+                    source: .usdz("ph_ottoman")),
+        // Предметы интерьера из Apple AR Quick Look Gallery
         CatalogItem(id: "teapot", title: "Чайник", symbol: "cup.and.saucer", targetSize: 0.22, source: .usdz("teapot")),
         CatalogItem(id: "guitar", title: "Гитара", symbol: "guitars", targetSize: 1.0, source: .usdz("fender_stratocaster")),
         CatalogItem(id: "robot", title: "Робот", symbol: "gearshape.2", targetSize: 0.4, source: .usdz("robot")),
         CatalogItem(id: "car", title: "Машинка", symbol: "car", targetSize: 0.3, source: .usdz("toy_car")),
-        CatalogItem(id: "drummer", title: "Барабанщик", symbol: "music.note", targetSize: 0.35, source: .usdz("toy_drummer")),
-        CatalogItem(id: "biplane", title: "Самолёт", symbol: "airplane", targetSize: 0.45, source: .usdz("toy_biplane_realistic")),
-        CatalogItem(id: "ball", title: "Мяч", symbol: "basketball", targetSize: 0.24, source: .usdz("ball_basketball_realistic")),
-        CatalogItem(id: "slide", title: "Горка", symbol: "figure.play", targetSize: 1.6, source: .usdz("slide")),
     ]
 
     static var available: [CatalogItem] { all.filter { $0.isAvailable } }
 }
 
-// MARK: - Процедурная мебель
+// MARK: - Запасная мебель из примитивов (если USDZ не скачался)
 
 enum Furniture {
     static let wood = UIColor(red: 0.62, green: 0.44, blue: 0.28, alpha: 1)

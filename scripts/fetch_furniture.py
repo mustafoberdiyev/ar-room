@@ -81,8 +81,27 @@ def convert(asset_id, out_name, work):
             except Exception as e:  # noqa: BLE001
                 print(f"  ! no jpg for {rel}: {e}")
 
+    # индекс скачанных файлов по имени: в USD текстуры указаны как "0/имя.jpg",
+    # а скачиваются в textures/ — переписываем пути на реальные файлы
+    index = {}
+    for dirpath, _, names in os.walk(work):
+        for n in names:
+            index[n.lower()] = os.path.join(dirpath, n)
+
+    def resolve(path):
+        base = os.path.basename(path)
+        stem, ext = os.path.splitext(base)
+        for cand in (base, stem + ".jpg", stem + ".png"):
+            if ext.lower() == ".exr" and cand == base:
+                continue  # exr не берём
+            hit = index.get(cand.lower())
+            if hit:
+                return hit
+        return None
+
     stage = Usd.Stage.Open(main_path)
     previews = 0
+    missing = []
     for prim in stage.Traverse():
         if not prim.IsA(UsdShade.Shader):
             continue
@@ -91,10 +110,14 @@ def convert(asset_id, out_name, work):
             previews += 1
         for inp in shader.GetInputs():
             v = inp.Get()
-            if isinstance(v, Sdf.AssetPath) and v.path.lower().endswith(".exr"):
-                jpg = v.path[:-4] + ".jpg"
-                if os.path.exists(os.path.join(work, jpg)):
-                    inp.Set(Sdf.AssetPath(jpg))
+            if isinstance(v, Sdf.AssetPath) and v.path:
+                real = resolve(v.path)
+                if real:
+                    inp.Set(Sdf.AssetPath(real))
+                else:
+                    missing.append(v.path)
+    if missing:
+        print(f"  ! {asset_id}: textures not found: {missing}")
     fixed = os.path.join(work, "fixed.usdc")
     stage.GetRootLayer().Export(fixed)
 
@@ -129,6 +152,9 @@ def convert(asset_id, out_name, work):
     mb = os.path.getsize(out_path) / 1e6
     print(f"ok   {out_name}.usdz  {mb:.1f} MB  up={up} mpu={mpu} previewSurfaces={previews}  "
           f"size(m) W={size[0]:.2f} H={size[1]:.2f} D={size[2]:.2f}")
+    import zipfile
+    with zipfile.ZipFile(out_path) as z:
+        print("     files:", ", ".join(n for n in z.namelist()))
 
 
 def main():
