@@ -149,13 +149,30 @@ final class GameController: NSObject, ObservableObject, ARSessionDelegate {
 
     private func model(_ name: String, size: Float, fallback: () -> Entity) -> Entity {
         let m: Entity
-        if let proto = prototypes[name] {
+        if name == "ph_rocks", let proto = prototypes[name], let rock = Self.randomPart(of: proto) {
+            // в наборе Poly Haven много камней — берём один случайный
+            m = GameModels.fitted(rock, size: size)
+        } else if let proto = prototypes[name] {
             m = GameModels.fitted(proto.clone(recursive: true), size: size)
         } else {
             m = GameModels.fitted(fallback(), size: size)
         }
         GameModels.enableShadows(m)
         return m
+    }
+
+    /// Отдельная деталь модели (сущность с сеткой) — копия без родительских смещений.
+    private static func randomPart(of entity: Entity) -> Entity? {
+        var parts: [Entity] = []
+        func walk(_ e: Entity) {
+            if e.components.has(ModelComponent.self) { parts.append(e) }
+            e.children.forEach(walk)
+        }
+        walk(entity)
+        guard let pick = parts.randomElement() else { return nil }
+        let copy = pick.clone(recursive: false)
+        copy.transform = Transform()
+        return copy
     }
 
     // MARK: - Управление фазами игры
