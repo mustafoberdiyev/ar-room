@@ -7,6 +7,9 @@ on:
       - "ios/**"
       - "scripts/fetch_usdz.sh"
       - ".github/workflows/build-ios.yml"
+      - "game/**"
+      - "scripts/fetch_furniture.py"
+      - ".github/workflows/build-game.yml"
   pull_request:
   workflow_dispatch:
 

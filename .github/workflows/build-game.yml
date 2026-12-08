@@ -1,0 +1,91 @@
+name: Build AR Game (unsigned IPA)
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "game/**"
+      - "scripts/fetch_furniture.py"
+      - ".github/workflows/build-game.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # чтобы выложить .ipa в Releases
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Download character model (Apple AR Quick Look Gallery)
+        run: |
+          mkdir -p game/Models
+          curl -fsSL --retry 3 -o game/Models/robot.usdz \
+            https://developer.apple.com/quick-look-gallery/models/vintagerobot2k/robot.usdz \
+            || echo "robot.usdz not downloaded, fallback character will be used"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download game models (Poly Haven, CC0) and pack to USDZ
+        run: |
+          pip install --quiet usd-core
+          python scripts/fetch_furniture.py --set game --out game/Models
+
+      - name: Generate Xcode project
+        working-directory: game
+        run: xcodegen generate
+
+      - name: Build (no code signing)
+        working-directory: game
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild \
+            -project ARGame.xcodeproj \
+            -scheme ARGame \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build | tee build/xcodebuild.log || { grep -E "error:" build/xcodebuild.log | head -40; tail -n 60 build/xcodebuild.log; exit 1; }
+
+      - name: Package IPA
+        working-directory: game
+        run: |
+          APP=build/Build/Products/Release-iphoneos/ARGame.app
+          ls "$APP" "$APP/Models" "$APP/Sounds" || true
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry build/ARGame.ipa Payload
+          ls -lh build/ARGame.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ar-game-ipa
+          path: game/build/ARGame.ipa
+          if-no-files-found: error
+
+      - name: Publish to Releases (game-latest)
+        working-directory: game
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete game-latest -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create game-latest build/ARGame.ipa -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "AR-игра «Кристальный квест»: последняя сборка" \
+            --notes "Неподписанный ARGame.ipa для установки через Sideloadly. Сборка из коммита $GITHUB_SHA."

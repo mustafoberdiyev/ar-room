@@ -1,0 +1,45 @@
+name: ARGame
+options:
+  bundleIdPrefix: com.mustafoberdiyev
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  ARGame:
+    type: application
+    platform: iOS
+    sources:
+      - path: ARGame
+      # 3D-модели (.usdz) и звуки (.wav) копируются в приложение папками
+      - path: Models
+        type: folder
+        buildPhase: resources
+      - path: Sounds
+        type: folder
+        buildPhase: resources
+    info:
+      path: ARGame/Info.plist
+      properties:
+        CFBundleDisplayName: Кристальный квест
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIRequiredDeviceCapabilities:
+          - arkit
+        NSCameraUsageDescription: Камера нужна, чтобы разместить игровое поле в вашей комнате.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mustafoberdiyev.argame
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_BITCODE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    scheme: {}

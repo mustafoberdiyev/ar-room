@@ -14,8 +14,9 @@ import urllib.request
 
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade, UsdUtils
 
-# id на Poly Haven -> имя файла в ios/Models (без .usdz)
-ASSETS = {
+# Наборы моделей: id на Poly Haven -> имя файла .usdz
+SETS = {}
+SETS["furniture"] = {
     "sofa_03": "ph_sofa",
     "modern_arm_chair_01": "ph_armchair",
     "mid_century_lounge_chair": "ph_lounge_chair",
@@ -26,12 +27,19 @@ ASSETS = {
     "wooden_bookshelf_worn": "ph_bookshelf",
     "Ottoman_01": "ph_ottoman",
 }
+# AR-игра «Кристальный квест»: сундук, бочка, камни, пень
+SETS["game"] = {
+    "treasure_chest": "ph_chest",
+    "Barrel_01": "ph_barrel",
+    "rock_moss_set_01": "ph_rocks",
+    "tree_stump_01": "ph_stump",
+}
 RES = "1k"
 API = "https://api.polyhaven.com/files/"
 HEADERS = {"User-Agent": "ar-room-ci/1.0 (github.com/mustafoberdiyev/ar-room)"}
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "ios", "Models")
+OUT = os.path.join(ROOT, "ios", "Models")   # переопределяется аргументом --out
 
 
 def fetch(url, path=None):
@@ -158,9 +166,17 @@ def convert(asset_id, out_name, work):
 
 
 def main():
+    import argparse
+    global OUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--set", default="furniture", choices=sorted(SETS))
+    ap.add_argument("--out", default=OUT)
+    args = ap.parse_args()
+    OUT = os.path.abspath(args.out)
+    assets = SETS[args.set]
     os.makedirs(OUT, exist_ok=True)
     ok = 0
-    for asset_id, out_name in ASSETS.items():
+    for asset_id, out_name in assets.items():
         work = tempfile.mkdtemp(prefix=asset_id + "_")
         try:
             convert(asset_id, out_name, work)
@@ -169,8 +185,8 @@ def main():
             print(f"FAIL {asset_id}: {e}")
         finally:
             shutil.rmtree(work, ignore_errors=True)
-    print(f"Converted {ok} of {len(ASSETS)} furniture models")
-    if ok < 5:
+    print(f"Converted {ok} of {len(assets)} models ({args.set})")
+    if ok < (5 if args.set == "furniture" else 2):
         sys.exit(1)
 
 
