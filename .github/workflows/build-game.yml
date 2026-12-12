@@ -86,6 +86,6 @@ jobs:
         run: |
           gh release delete game-latest -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
           gh release create game-latest build/ARGame.ipa -R "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
+            --target "$GITHUB_SHA" --latest=false \
             --title "AR-игра «Кристальный квест»: последняя сборка" \
             --notes "Неподписанный ARGame.ipa для установки через Sideloadly. Сборка из коммита $GITHUB_SHA."

@@ -10,6 +10,10 @@ on:
       - "game/**"
       - "scripts/fetch_furniture.py"
       - ".github/workflows/build-game.yml"
+      - "docs/**"
+      - "README.md"
+      - ".github/workflows/release.yml"
+      - ".github/workflows/qr.yml"
   pull_request:
   workflow_dispatch:
 

@@ -84,6 +84,6 @@ jobs:
         run: |
           gh release delete ios-latest -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
           gh release create ios-latest build/ARRoom.ipa -R "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
+            --target "$GITHUB_SHA" --latest=false \
             --title "iOS: последняя сборка" \
             --notes "Неподписанный ARRoom.ipa для установки через Sideloadly. Сборка из коммита $GITHUB_SHA."
