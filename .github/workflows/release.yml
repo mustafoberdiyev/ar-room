@@ -1,0 +1,36 @@
+name: Publish release
+
+# Запускается при создании тега вида v1.0: собирает в один релиз
+# AR Room (.ipa), Кристальный квест (.ipa) и AR Room для Android (.apk).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collect builds
+        run: |
+          mkdir dist
+          gh release download ios-latest  -R "$REPO" -p "ARRoom.ipa" -D dist
+          gh release download game-latest -R "$REPO" -p "ARGame.ipa" -D dist
+          RUN=$(gh run list -R "$REPO" -w "Build APK" -s success -L 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$RUN" -R "$REPO" -n ar-room-debug-apk -D apk
+          cp apk/*.apk dist/ARRoom-android.apk
+          ls -lh dist
+
+      - name: Create release
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* -R "$REPO" \
+            --title "AR Room и Кристальный квест — $GITHUB_REF_NAME" \
+            --notes-file docs/release-notes.md

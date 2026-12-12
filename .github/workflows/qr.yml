@@ -1,0 +1,30 @@
+name: Generate QR code
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/qr.txt", ".github/workflows/qr.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  qr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Make QR image
+        run: |
+          pip install --quiet "qrcode[pil]"
+          python -c "import qrcode; u=open('docs/qr.txt').read().strip(); img=qrcode.make(u, box_size=20, border=2); img.save('docs/qr-repo.png')"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/qr-repo.png
+          git diff --cached --quiet || git commit -m "Add QR code for the repository"
+          git push
