@@ -1,10 +1,12 @@
 name: Publish release
 
-# Запускается при создании тега вида v1.0: собирает в один релиз
-# AR Room (.ipa), Кристальный квест (.ipa) и AR Room для Android (.apk).
+# Собирает в один релиз AR Room (.ipa), Кристальный квест (.ipa) и AR Room для Android (.apk).
+# Запускается при изменении описания релиза; номер версии — в VERSION ниже.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: ["docs/release-notes.md", ".github/workflows/release.yml"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,6 +18,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
+      VERSION: v1.0
     steps:
       - uses: actions/checkout@v4
 
@@ -31,6 +34,7 @@ jobs:
 
       - name: Create release
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* -R "$REPO" \
-            --title "AR Room и Кристальный квест — $GITHUB_REF_NAME" \
+          gh release delete "$VERSION" -y --cleanup-tag -R "$REPO" || true
+          gh release create "$VERSION" dist/* -R "$REPO" --target "$GITHUB_SHA" --latest \
+            --title "AR Room и Кристальный квест — $VERSION" \
             --notes-file docs/release-notes.md
